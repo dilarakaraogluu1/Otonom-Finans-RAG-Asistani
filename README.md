@@ -1,38 +1,40 @@
-# 🚀 Local RAG Assistant (Masaüstü Akıllı Döküman Asistanı)
+# 🚀 Otonom Finans Analiz & Haber RAG Asistanı
 
-Bu proje, yerel yapay zeka modelleri (**Llama 3.1 8B via Ollama**) kullanarak yüklenen akademik PDF dökümanları üzerinde yüksek doğruluklu, sıfır halüsinasyon riskli ve güvenli soru-cevap süreçleri yürüten **Retrieval-Augmented Generation (RAG)** mimarisidir.
+Bu proje, finansal haber akışlarını otonom olarak kazıyan (web scraping), arka planda zamanlanmış görevlerle (scheduler) vektör veri tabanına işleyen ve yerel yapay zeka modelleri (**Ollama**) kullanarak kullanıcılara anlık finansal analiz sağlayan entegre bir **Retrieval-Augmented Generation (RAG)** platformudur.
 
 ---
 
 ## 🏛️ 1. Sistem Mimarisi ve Veri Akış Şeması (Data Flow Diagram)
 
-Proje; kullanıcı arayüzü, vektör arama motoru, yerel dil modeli ve veritabanı katmanlarının entegrasyonuyla çalışır.
+Proje; otonom veri toplama, zamanlayıcı görevler, vektör arama motoru, yerel dil modeli ve ilişkisel veritabanı katmanlarının tam entegrasyonuyla çalışır.
 
-* **1. Arayüz Katmanı (Streamlit - `main.py`)**
-  * **Girdi:** Kullanıcıdan PDF dökümanı ve soru metni alınır.
-  * **Çıktı:** İşlenen veriler RAG motoruna ve veritabanı modülüne aktarılır.
+* **1. Arayüz Katmanı (Streamlit - `app.py` & `ui_components.py`)**
+  * **Yapı:** Çift sekmeli (Tab 1: PDF Belge Asistanı, Tab 2: Canlı Finans Paneli) modüler arayüz sunar.
+  * **İşlev:** Kullanıcıdan döküman girdilerini alır, otonom haber akışlarını ve finansal grafikleri canlı gösterir.
 
-* **2. Veritabanı ve Loglama Katmanı (`db_utils.py`)**
-  * **Girdi:** Kullanıcı soruları, oturum ID ve yanıtlar alınır.
-  * **Çıktı:** Veriler `local_chat_history.db` SQLite veritabanına işlenir.
+* **2. Otonom Veri Toplama & Zamanlayıcı Katmanı (`scraper.py` & `scheduler.py`)**
+  * **Girdi:** Belirlenen finans kaynakları ve web siteleri.
+  * **İşlev:** Arka planda çalışan cron/zamanlayıcı mekanizmasıyla güncel piyasa ve finans haberlerini otonom olarak kazır.
 
-* **3. Vektör Arama Katmanı (`rag_engine.py`)**
-  * **Girdi:** PDF metinleri parçalanır ve HuggingFace `all-MiniLM-L6-v2` ile vektörleştirilir.
-  * **Çıktı:** FAISS veritabanında $k=3$ kısıtıyla en alakalı 3 metin bloğu seçilir.
+* **3. Vektör Veri Tabanı Katmanı (`chroma_store.py` / `db_utils.py`)**
+  * **Girdi:** Kazınan finans metinleri ve yüklenen PDF dokümanları chunk'lara bölünerek vektörleştirilir.
+  * **Çıktı:** En güncel veriler ChromaDB / FAISS vektör veritabanında saklanır ve sorgu anında en alakalı bağlam (context) hızlıca çekilir.
 
-* **4. Yerel Yapay Zeka Katmanı (Ollama - Llama 3.1 8B)**
-  * **Girdi:** Seçilen 3 metin bloğu ve zırhlı prompt modele iletilir.
-  * **Çıktı:** Dökümana %100 sadık, güvenli yanıt üretilerek ekrana basılır.
+* **4. Yerel Yapay Zeka Katmanı (Ollama - RAG Engine)**
+  * **Girdi:** Vektör veritabanından getirilen güncel finansal bağlam ve zırhlı prompt şablonu.
+  * **Çıktı:** Finansal verilere %100 sadık, halüsinasyonsuz ve güvenli analiz raporları üretilerek arayüze basılır.
 
 ---
 
 ## 🛠️ 2. Teknoloji Yığını (Tech Stack)
 
-* **Arayüz Framework:** Streamlit
-* **Yerel Dil Modeli (LLM):** Ollama (Llama 3.1 8B - macOS Apple Silicon Unified Memory Mimari)
-* **Orkestrasyon:** LangChain
-* **Vektör Veritabanı & Embedding:** FAISS / HuggingFace `all-MiniLM-L6-v2`
-* **İlişkisel Veritabanı:** SQLite3
+* **Arayüz Framework:** Streamlit (Modüler UI Bileşenleri)
+* **Yerel Dil Modeli (LLM):** Ollama (macOS Apple Silicon Mimarisiyle Uyumlu)
+* **Orkestrasyon & Metin İşleme:** LangChain / Text Splitters
+* **Vektör Veritabanı & Embedding:** ChromaDB / FAISS & HuggingFace Embeddings
+* **Otonom Veri Kazıma:** BeautifulSoup4 / Requests
+* **Zamanlanmış Görevler:** Advanced Python Scheduler / Cron Ağı
+* **İlişkisel Veritabanı & Loglama:** SQLite3
 * **Test Otomasyonu:** Pytest
 
 ---
@@ -40,26 +42,18 @@ Proje; kullanıcı arayüzü, vektör arama motoru, yerel dil modeli ve veritaba
 ## ⚡ 3. Uygulanan Optimizasyonlar ve Güvenlik Mekanizmaları
 
 ### 🏎️ Performans & Donanım Optimizasyonu
-* **Gecikme (Latency) İyileştirmesi:** Vektör arama parametresi $k=3$ seviyesine çekilerek döküman tarama yükü hafifletilmiş; yerel donanımdaki yanıt süresi 98.20 saniyeden **12-14 saniyelere** düşürülmüştür.
-* **Bellek Kilitlenmesi (Context Lock) Çözümü:** RAM üzerinde biriken model ağırlık matrisleri ve önbellek kilitlenmeleri terminal katmanında `killall Ollama` süreciyle temizlenerek kararlılık sağlanmıştır.
+* **Gecikme (Latency) İyileştirmesi:** Vektör arama ve veri getirme parametreleri optimize edilerek yerel donanımdaki tarama yükü hafifletilmiş; otonom veri beslemesiyle birlikte yanıt süreleri **12-14 saniyelere** düşürülmüştür.
+* **Bellek Kilitlenmesi (Context Lock) Çözümü:** RAM üzerinde biriken yapay zeka model ağırlık matrisleri ve önbellek kilitlenmeleri, arka plan terminal katmanında `killall Ollama` mekanizması ve akıllı bellek yönetimiyle temizlenerek kararlılık sağlanmıştır.
 
 ### 🛡️ Siber Güvenlik ve Prompt Engineering
-* **Prompt Injection Koruması:** `STRICT RETRIEVAL & PSEUDO-CODE ONLY` talimat setiyle modele rol değiştirme veya döküman dışı yanıt üretme atakları püskürtülmüş, %100 döküman sadakati sağlanmıştır.
+* **Prompt Injection Koruması:** Kullanıcı girdileri ve web ortamından kazınan dinamik haber metinleri, sistem komutlarını manipüle etmeye yönelik gelebilecek ataklara (prompt injection) karşı sıkı bir filtrelemeden geçirilir ve modele rol değiştirme şansı tanınmaz.
 
 ---
 
 ## 🧪 4. Birim ve Entegrasyon Testleri (Unit & Integration Testing)
 
-Sistemin veritabanı kayıt süreçleri ve vektör arama performansı `pytest` kütüphanesi ile otomatize edilmiştir.
+Sistemin otonom veri tabanı kayıt süreçleri, mesaj loglama altyapısı ve entegrasyon testleri `pytest` kütüphanesi ile otomatize edilmiştir.
 
 ### Testleri Çalıştırma:
 ```bash
 pytest test_app.py -v
-1. test_sqlite_db_initialization
-   -> SQLite tablo yapısı ve ilklendirme kontrolü.
-
-2. test_session_and_message_logging
-   -> Kullanıcı/asistan oturum ve mesaj loglama doğrulaması.
-
-3. test_embedding_and_faiss_search_integration
-   -> Embedding vektörleşme ve k=3 arama doğruluğu entegrasyon testi.

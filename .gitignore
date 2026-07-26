@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+*.log
+logs/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.db
+chroma_db/
+models/
+data/
+faiss_indexes/

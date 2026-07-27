@@ -68,7 +68,7 @@ cd Otonom-Finans-RAG-Asistani
 pip install -r requirements.txt
 
 3. Vektör Veritabanını Doldurun (İlk Çalıştırma):
-python chroma_store.py
+python3 chroma_store.py
 
 4. Uygulamayı Çalıştırın:
 streamlit run ui_components.py

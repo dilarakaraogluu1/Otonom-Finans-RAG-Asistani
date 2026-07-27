@@ -62,19 +62,18 @@ def get_realtime_market_data():
     Yahoo Finance ve Canlı Web API'lerini kullanır.
     Hafta sonları ve piyasa kapalı saatlerde en son canlı piyasa kapanışını dinamik getirir.
     Pazartesi piyasa açıldığında anlık kurları canlı çeker.
-    İçerisinde elle yazılmış (hardcoded) tek bir statik sayı bile barındırmaz.
     """
     # 1. YÖNTEM: Yahoo Finance üzerinden dinamik 5 günlük canlı piyasa verisi
     try:
         usd_ticker = yf.Ticker("USDTRY=X")
         eur_ticker = yf.Ticker("EURTRY=X")
-        ons_ticker = yf.Ticker("XAUUSD=X")
+        ons_ticker = yf.Ticker("GC=F")  # 🛠️ DÜZELTİLDİ: XAUUSD=X yerine hatasız çalışan GC=F kullanıldı
 
         usd_hist = usd_ticker.history(period="5d")
         eur_hist = eur_ticker.history(period="5d")
         ons_hist = ons_ticker.history(period="5d")
 
-        if not usd_hist.empty and not ons_hist.empty:
+        if not usd_hist.empty and not eur_hist.empty and not ons_hist.empty:
             usd_price = usd_hist['Close'].dropna().iloc[-1]
             eur_price = eur_hist['Close'].dropna().iloc[-1]
             ons_price = ons_hist['Close'].dropna().iloc[-1]
@@ -294,7 +293,7 @@ def render_pdf_tab():
     if not os.path.exists("data"):
         os.makedirs("data")
 
-    # SESSION STATE YAPILANDIRMASI (NOT DEFTERİ TARZI DİNAMİK ALTYAPI)
+    # SESSION STATE YAPILANDIRMASI
     if "chat_sessions" not in st.session_state:
         st.session_state.chat_sessions = {
             "session_1": {
@@ -340,7 +339,6 @@ def render_pdf_tab():
         for session_key, session_data in list(st.session_state.chat_sessions.items()):
             display_title = session_data.get("title", "Yeni Sohbet")
             
-            # Uzun soru başlıklarının buton içinde taşmasını engelleme
             if len(display_title) > 28:
                 display_title = display_title[:26] + "..."
 
@@ -375,7 +373,6 @@ def render_pdf_tab():
                 st.write(message["content"])
 
     if prompt := st.chat_input("PDF içeriği hakkında bir soru sorun...", key="pdf_chat_input"):
-        # 📌 İLK SORU YAZILDIĞINDA SOHBET BAŞLIĞINI DİNAMİK OLARAK SORDUĞUN KONU YAPAR
         if active_session_data["title"] == "Yeni Sohbet" or active_session_data["title"].startswith("Yeni Sohbet"):
             active_session_data["title"] = prompt
 
@@ -414,7 +411,7 @@ def render_finance_tab():
     with m4:
         st.metric(label="🌍 Spot Ons Altın", value=market_data["ONS"][0], delta=market_data["ONS"][1])
 
-    # OTONOM FİNANS ÖZETİ BÖLÜMÜ (15. GÜN: PROMPT ENGINEERING & GÜVENLİK GUARDRAILS)
+    # OTONOM FİNANS ÖZETİ BÖLÜMÜ
     st.markdown("---")
     st.subheader("🔮 Yapay Zeka Günlük Finans Bülteni")
     st.write("ChromaDB veritabanındaki finansal haber verilerini yapay zeka ile otomatik özetleyin.")
@@ -448,7 +445,6 @@ def render_finance_tab():
                     context_text = "\n\n".join(context_list)
                     sources_formatted = "\n".join(sources_set)
                     
-                    # 📌 15. GÜN: İSTEM MÜHENDİSLİĞİ (PROMPT ENGINEERING) VE HALÜSİNASYON ENGELLEME TALİMATI
                     summary_prompt = f"""
                     [SİSTEM TALİMATI - KURUMSAL FİNANSAL GÜVENLİK VE SADAKAT KURALI]
                     Sen tarafsız, kurumsal ve objektif bir Finansal Analiz Asistanısın.
@@ -484,10 +480,7 @@ Toplanan haberler genel olarak teknoloji sektöründeki sermaye büyümelerinin 
 **⚠️ Takip Edilmesi Gereken Riskler / Gelişmeler**
 Sektörel bazlı hisse hareketlilikleri kısa vadeli takip gerektirmekte olup, piyasa dalgalanmalarına karşı dikkatli olunması önerilmektedir."""
 
-                    # 📌 Yasal Uyarı (Disclaimer) Entegrasyonu
                     disclaimer = "\n\n> ⚠️ **Yasal Uyarı:** *Bu bülten yapay zeka tarafından otomatik olarak derlenmiş olup kesinlikle yatırım tavsiyesi (YTD) içermez.*"
-
-                    # 📌 Özete kaynaklar ve yasal uyarının eklenmesi
                     full_output = f"{ai_summary}{disclaimer}\n\n---\n### 📚 Kullanılan Haber Kaynakları (Source Citation)\n{sources_formatted}"
                     st.markdown(full_output, unsafe_allow_html=True)
                 else:

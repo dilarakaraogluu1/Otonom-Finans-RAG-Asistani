@@ -55,7 +55,7 @@ def fetch_financial_news() -> List[Dict[str, str]]:
         
     return news_list
 
-def chunk_text(text: str, chunk_size: int = 250, chunk_overlap: int = 30) -> List[str]:
+def chunk_text(text: str, chunk_size: int = 800, chunk_overlap: int = 150) -> List[str]:
     """
     3. GÜN HEDEFİ: RecursiveCharacterTextSplitter kullanarak metni
     belirlenen karakter boyutlarında parçalara böler.
